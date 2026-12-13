@@ -1,5 +1,6 @@
 import { CONFIG } from "../config/Constants";
 import type { ComboStage } from "../types";
+import { storage } from "../utils/storage";
 
 export interface ScoreEvents {
 	evolved: boolean;
@@ -35,7 +36,7 @@ export class ScoreManager implements IScoreManager {
 
 	constructor() {
 		this.highScore = parseInt(
-			localStorage.getItem("jurassicEscapeHighScore") || "0",
+			storage.getItem("jurassicEscapeHighScore") || "0",
 			10,
 		);
 	}
@@ -102,10 +103,7 @@ export class ScoreManager implements IScoreManager {
 	saveHighScore(): void {
 		if (this.score > this.highScore) {
 			this.highScore = this.score;
-			localStorage.setItem(
-				"jurassicEscapeHighScore",
-				this.highScore.toString(),
-			);
+			storage.setItem("jurassicEscapeHighScore", this.highScore.toString());
 		}
 	}
 

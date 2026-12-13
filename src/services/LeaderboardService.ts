@@ -1,4 +1,5 @@
 import type { ILeaderboardService, LeaderboardEntry } from "../types";
+import { storage } from "../utils/storage";
 
 const PLAYER_ID_KEY = "jurassicEscapePlayerId";
 const INITIALS_KEY = "jurassicEscapeInitials";
@@ -19,19 +20,19 @@ export class LeaderboardService implements ILeaderboardService {
 		this.apiUrl = import.meta.env.VITE_LEADERBOARD_URL;
 		// Pre-existing players have a high score but no playerId — reset so they start fresh
 		if (
-			!localStorage.getItem(PLAYER_ID_KEY) &&
-			localStorage.getItem("jurassicEscapeHighScore")
+			!storage.getItem(PLAYER_ID_KEY) &&
+			storage.getItem("jurassicEscapeHighScore")
 		) {
-			localStorage.removeItem("jurassicEscapeHighScore");
+			storage.removeItem("jurassicEscapeHighScore");
 		}
 		this.playerId = this.getOrCreatePlayerId();
 	}
 
 	private getOrCreatePlayerId(): string {
-		let id = localStorage.getItem(PLAYER_ID_KEY);
+		let id = storage.getItem(PLAYER_ID_KEY);
 		if (!id) {
 			id = crypto.randomUUID();
-			localStorage.setItem(PLAYER_ID_KEY, id);
+			storage.setItem(PLAYER_ID_KEY, id);
 		}
 		return id;
 	}
@@ -87,19 +88,19 @@ export class LeaderboardService implements ILeaderboardService {
 	}
 
 	getSavedInitials(): string {
-		return localStorage.getItem(INITIALS_KEY) || "";
+		return storage.getItem(INITIALS_KEY) || "";
 	}
 
 	saveInitials(initials: string): void {
-		localStorage.setItem(INITIALS_KEY, initials.toUpperCase());
+		storage.setItem(INITIALS_KEY, initials.toUpperCase());
 	}
 
 	getSavedDino(): string {
-		return localStorage.getItem(DINO_KEY) || "raptor";
+		return storage.getItem(DINO_KEY) || "raptor";
 	}
 
 	saveDino(dino: string): void {
-		localStorage.setItem(DINO_KEY, dino);
+		storage.setItem(DINO_KEY, dino);
 	}
 
 	qualifies(score: number): boolean {

@@ -40,6 +40,9 @@ export class UIManager {
 	ianSecretCount = 0;
 	private powerupTimerViews = new Map<string, PowerupTimerView>();
 	private powerupTimerOrder = "";
+	private evolution = document.querySelector<HTMLProgressElement>(
+		"#evolution-progress",
+	);
 
 	constructor(game: IGame) {
 		this.game = game;
@@ -169,6 +172,7 @@ export class UIManager {
 	}
 
 	setScreen(state: string) {
+		this.elements.gameWrapper?.setAttribute("data-state", state);
 		const { start, gameOver, hud, pause, gameStatsList } = this.elements;
 		start?.classList.toggle("hidden", state !== "START");
 		gameOver?.classList.toggle("hidden", state !== "GAME_OVER");
@@ -195,7 +199,7 @@ export class UIManager {
 		// Ensure combo container is hidden when not playing
 		this.elements.comboContainer?.classList.toggle(
 			"hidden",
-			state !== "PLAYING",
+			state !== "PLAYING" || this.game.scoring.combo < 2,
 		);
 	}
 
@@ -240,8 +244,13 @@ export class UIManager {
 	}
 
 	updateHUD(score: number, hearts: number, highScore: number) {
+		if (this.evolution) {
+			this.evolution.max = CONFIG.EVO_THRESHOLD;
+			this.evolution.value = score % CONFIG.EVO_THRESHOLD;
+			this.evolution.title = `${CONFIG.EVO_THRESHOLD - this.evolution.value} points to evolve`;
+		}
 		if (this.elements.hearts)
-			this.elements.hearts.innerText = "❤️".repeat(hearts);
+			this.elements.hearts.innerText = "♥".repeat(hearts);
 		if (this.elements.score) {
 			this.elements.score.innerText = score.toString();
 			// Pop effect
@@ -419,11 +428,16 @@ export class UIManager {
 
 	updateAudioButtons(musicEnabled: boolean, sfxEnabled: boolean) {
 		if (this.elements.musicToggle) {
-			this.elements.musicToggle.innerText = `Music: ${musicEnabled ? "On" : "Off"}`;
+			this.elements.musicToggle.title = `Music: ${musicEnabled ? "On" : "Off"}`;
+			this.elements.musicToggle.setAttribute(
+				"aria-pressed",
+				String(musicEnabled),
+			);
 			this.elements.musicToggle.classList.toggle("off", !musicEnabled);
 		}
 		if (this.elements.sfxToggle) {
-			this.elements.sfxToggle.innerText = `SFX: ${sfxEnabled ? "On" : "Off"}`;
+			this.elements.sfxToggle.title = `SFX: ${sfxEnabled ? "On" : "Off"}`;
+			this.elements.sfxToggle.setAttribute("aria-pressed", String(sfxEnabled));
 			this.elements.sfxToggle.classList.toggle("off", !sfxEnabled);
 		}
 	}

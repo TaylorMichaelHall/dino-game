@@ -1,44 +1,82 @@
-@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&family=Orbitron:wght@600&display=swap");
-
 :root {
-	--font-main: "Outfit", sans-serif;
-	--color-bg: #070912;
-	--color-text: #ffffff;
-	--color-accent: #20e3b2;
+	--font-main: "Outfit Variable", sans-serif;
+	--display: "Jersey 10", monospace;
+	--color-accent: #ffc34b;
+	--gold: #ffca50;
+	--ink: #17152b;
+	--cream: #fff5d7;
+	--pad: clamp(14px, 3vmin, 36px);
 }
-
 * {
 	box-sizing: border-box;
 	margin: 0;
 	padding: 0;
 	user-select: none;
 }
-
 body {
-	font-family: var(--font-main);
-	background:
-		radial-gradient(
-			circle at 18% 8%,
-			rgba(32, 227, 178, 0.18),
-			transparent 28rem
-		),
-		radial-gradient(
-			circle at 82% 12%,
-			rgba(255, 65, 108, 0.18),
-			transparent 30rem
-		),
-		linear-gradient(180deg, #080a14 0%, #11101d 44%, #05060b 100%);
-	color: var(--color-text);
-	overflow-y: auto;
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	min-height: 100vh;
+	background: #100f23;
+	color: var(--cream);
+	font: 500 16px var(--font-main);
+	min-height: 100svh;
+	display: grid;
+	place-items: center;
 }
-
-@media (max-width: 768px) {
-	body {
-		align-items: flex-start;
-		min-height: 100svh;
-	}
+canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+#landscape {
+	position: fixed;
+	inset: 0;
+	image-rendering: pixelated;
+	z-index: -1;
+	filter: brightness(0.24) saturate(0.75);
+}
+body:has([data-state="START"]) #landscape {
+	filter: none;
+}
+button,
+.best {
+	font: 700 16px var(--font-main);
+	color: var(--cream);
+	border: 2px solid #17132b;
+	border-radius: 12px;
+	background: #29223f;
+	box-shadow:
+		inset 0 2px #ffffff29,
+		0 3px #110e23;
+	padding: 10px 20px;
+}
+button {
+	cursor: pointer;
+	touch-action: manipulation;
+	transition:
+		filter 0.14s,
+		translate 0.14s;
+}
+button:hover {
+	filter: brightness(1.18);
+	translate: 0 -2px;
+}
+button:active {
+	translate: 0 2px;
+}
+button:focus-visible {
+	outline: 3px solid white;
+	outline-offset: 4px;
+}
+svg {
+	width: 1.25em;
+	height: 1.25em;
+	fill: currentColor;
+}
+h1 {
+	font: normal clamp(36px, 6vmin, 68px) / 0.9 var(--display);
+	text-transform: uppercase;
+	color: var(--gold);
+	text-shadow: 0 3px #983d27;
+}
+[hidden] {
+	display: none;
 }

@@ -1,5 +1,6 @@
 import { GAME_STATE } from "../config/Constants";
 import type { IGame, IInputManager } from "../types";
+import { storage } from "../utils/storage";
 
 /**
  * InputManager
@@ -22,6 +23,11 @@ export class InputManager implements IInputManager {
 	bindUIEvents() {
 		const ui = this.game.ui.elements;
 
+		document
+			.getElementById("home-btn")
+			?.addEventListener("click", () => this.game.resetGame());
+		if (ui.leaderboardBtn)
+			ui.leaderboardBtn.hidden = !this.game.leaderboard.isAvailable();
 		ui.startBtn?.addEventListener("click", (e: MouseEvent) => {
 			e.stopPropagation();
 			if (this.game.state === GAME_STATE.START) this.game.startGame();
@@ -44,7 +50,7 @@ export class InputManager implements IInputManager {
 			e.stopPropagation();
 			if (confirm("Reset High Score?")) {
 				this.game.scoring.highScore = 0;
-				localStorage.removeItem("jurassicEscapeHighScore");
+				storage.removeItem("jurassicEscapeHighScore");
 				this.game.updateUI();
 			}
 		});
@@ -116,6 +122,14 @@ export class InputManager implements IInputManager {
 
 	initInputListeners() {
 		window.addEventListener("keydown", (e: KeyboardEvent) => {
+			if (e.repeat && this.game.state === GAME_STATE.START) return;
+			if (this.game.ui.isHelpOpen()) return;
+			if (
+				e.code === "Space" &&
+				e.target instanceof HTMLButtonElement &&
+				this.game.state !== GAME_STATE.PLAYING
+			)
+				return;
 			// Don't handle game keys while entering initials or viewing leaderboard
 			if (this.game.ui.isInitialsInputVisible()) return;
 			if (this.game.ui.isLeaderboardOpen()) return;
@@ -135,6 +149,7 @@ export class InputManager implements IInputManager {
 		});
 
 		window.addEventListener("mousedown", (e: MouseEvent) => {
+			if (this.game.state !== GAME_STATE.PLAYING) return;
 			if ((e.target as HTMLElement).closest("button")) return;
 			if ((e.target as HTMLElement).closest("input")) return;
 			if (this.game.ui.isHelpOpen()) return;
@@ -146,6 +161,7 @@ export class InputManager implements IInputManager {
 		window.addEventListener(
 			"touchstart",
 			(e: TouchEvent) => {
+				if (this.game.state !== GAME_STATE.PLAYING) return;
 				const target = e.target as HTMLElement;
 				if (this.game.ui.isHelpOpen()) return;
 				if (this.game.ui.isLeaderboardOpen()) return;

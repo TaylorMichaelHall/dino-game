@@ -103,7 +103,7 @@ export class Game implements IGame {
 		this.powerups = new PowerupManager(this);
 		this.coins = new CoinManager(this);
 		this.depthScene = new DepthSceneManager(this);
-		this.titleAnimation = new TitleManager(this);
+		this.titleAnimation = new TitleManager();
 		this.input = new InputManager(this);
 		this.effects = new EffectManager(this);
 		this.meteorShower = new MeteorShowerManager(this);
@@ -812,7 +812,8 @@ export class Game implements IGame {
 
 	draw() {
 		if (this.state === GAME_STATE.START) {
-			this.titleAnimation.draw(this.ctx);
+			this.titleAnimation.draw();
+			return;
 		}
 
 		const flipping = this.flipProgress > 0;

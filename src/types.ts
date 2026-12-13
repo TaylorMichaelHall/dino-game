@@ -315,7 +315,7 @@ export interface ICoinManager {
 
 export interface ITitleManager {
 	update(deltaTime: number): void;
-	draw(ctx: CanvasRenderingContext2D): void;
+	draw(): void;
 }
 
 export interface IGame {
