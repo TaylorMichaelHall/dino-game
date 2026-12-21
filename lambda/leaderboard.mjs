@@ -6,7 +6,9 @@ import {
 
 const dynamo = new DynamoDBClient({});
 const TABLE_NAME = "game-leaderboard";
-const GAME_ID = "jurassic_escape";
+// One board per version of the game. The classic doesn't say which it is.
+const CLASSIC = "jurassic_escape";
+const GAME_IDS = [CLASSIC, "jurassic_escape_3d"];
 const MAX_ENTRIES = 20;
 const MAX_PLAUSIBLE_SCORE = 50000;
 const VALID_DINOS = ["raptor", "ptero", "trex", "spino", "mosa", "allo"];
@@ -32,12 +34,12 @@ function response(statusCode, body, event) {
 	return { statusCode, headers: getCorsHeaders(event), body: JSON.stringify(body) };
 }
 
-async function getLeaderboard() {
+async function getLeaderboard(gameId) {
 	const result = await dynamo.send(
 		new QueryCommand({
 			TableName: TABLE_NAME,
 			KeyConditionExpression: "gameId = :g",
-			ExpressionAttributeValues: { ":g": { S: GAME_ID } },
+			ExpressionAttributeValues: { ":g": { S: gameId } },
 		}),
 	);
 	const items = result.Items || [];
@@ -71,7 +73,11 @@ export async function handler(event) {
 	}
 
 	if (method === "GET") {
-		const { entries, totalPlays } = await getLeaderboard();
+		const gameId = event.queryStringParameters?.game ?? CLASSIC;
+		if (!GAME_IDS.includes(gameId)) {
+			return response(400, { error: "Unknown game" }, event);
+		}
+		const { entries, totalPlays } = await getLeaderboard(gameId);
 		return response(200, { entries, totalPlays }, event);
 	}
 
@@ -83,14 +89,18 @@ export async function handler(event) {
 			return response(400, { error: "Invalid JSON" }, event);
 		}
 
-		const { initials, score, playerId, dino } = body;
+		const { initials, score, playerId, dino, game: gameId = CLASSIC } = body;
+
+		if (!GAME_IDS.includes(gameId)) {
+			return response(400, { error: "Unknown game" }, event);
+		}
 
 		if (typeof playerId !== "string" || playerId.length === 0 || playerId.length > 64) {
 			return response(400, { error: "Invalid playerId" }, event);
 		}
 
 		const key = {
-			gameId: { S: GAME_ID },
+			gameId: { S: gameId },
 			playerId: { S: playerId },
 		};
 
@@ -155,7 +165,7 @@ export async function handler(event) {
 			);
 		}
 
-		const { entries, totalPlays } = await getLeaderboard();
+		const { entries, totalPlays } = await getLeaderboard(gameId);
 		return response(200, { entries, totalPlays }, event);
 	}
 

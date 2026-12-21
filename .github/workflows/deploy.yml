@@ -27,6 +27,9 @@ jobs:
       - name: Type Check
         run: npm run type-check
 
+      - name: Test
+        run: npm test
+
       - name: Build
         run: npm run build
         env:
@@ -39,10 +42,7 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
 
-      - name: Deploy to S3
-        run: |
-          aws s3 sync ./dist s3://taylormichaelhall.com/games/dino --delete
-
+      # Before the site, so new pages never talk to an old Lambda
       - name: Deploy Lambda
         run: |
           cd lambda && zip -j leaderboard.zip leaderboard.mjs
@@ -51,6 +51,10 @@ jobs:
             --zip-file fileb://leaderboard.zip \
             --region us-east-1
           rm leaderboard.zip
+
+      - name: Deploy to S3
+        run: |
+          aws s3 sync ./dist s3://taylormichaelhall.com/games/dino --delete
 
       - name: Create CloudFront Invalidation
         run: |

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/webp" href="./sprites/emerald.webp" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ian's Jurassic Escape</title>
+</head>
+
+<body class="loading">
+  <canvas id="landscape" aria-hidden="true"></canvas>
+  <img hidden id="rex" src="./sprites/super_trex.webp" alt="">
+  <button id="skip" hidden>Skip intro ▸▸</button>
+  <div id="game-wrapper" data-state="START">
+    <div id="scoreboard">
+      <div class="score-card">
+        <span class="score-label">Score</span>
+        <span id="score" class="score-value">0</span>
+      </div>
+      <label class="evolution">
+        <span class="score-label">Evolution</span>
+        <progress id="evolution-progress" value="0" max="100"></progress>
+      </label>
+      <div class="score-card">
+        <span class="score-label">Best</span>
+        <div class="score-value high-score-value">
+          <span id="gameplay-high-score">0</span>
+          <span id="high-score-new-tag" class="badge hidden">NEW!</span>
+        </div>
+      </div>
+    </div>
+    <div id="game-container">
+      <canvas id="gameCanvas"></canvas>
+      <div id="ui-layer">
+        <div id="start-screen" class="screen">
+          <div class="best">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v2h4v4a6 6 0 0 1-6 6l-3 2v2h4v2H7v-2h4v-2l-3-2a6 6 0 0 1-6-6V5h4zm0 4H4v2q0 3 3 4zm12 0-1 6q3-1 3-4V7z"/></svg>
+            Best <span id="start-high-score">0</span>
+          </div>
+          <div class="menu">
+            <h1 class="main-title"><small><span id="ian-secret">Ian</span>'s</small>Jurassic <strong>Escape</strong></h1>
+            <div class="menu-actions">
+              <button id="start-btn"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1v14l12-7z"/></svg>Play</button>
+              <button id="help-btn">How to play</button>
+              <button onclick="location.href='./index.html'">New version</button>
+              <button id="replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5V1H1v10h10V8H6a7 7 0 1 1-1 7H2A10 10 0 1 0 4 5"/></svg>Replay intro</button>
+            </div>
+          </div>
+        </div>
+        <div id="game-over-screen" class="hidden screen">
+          <div id="game-over-stats">
+            <h1>Extinct!</h1>
+            <div id="final-stats" class="stats-container">
+              <p>Score: <span id="final-score">0</span></p>
+              <p>High Score: <span id="high-score">0</span></p>
+            </div>
+            <div id="game-stats-list" class="game-stats-list hidden">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+          <div id="game-over-actions" class="hidden">
+            <div id="initials-input" class="hidden">
+              <p class="initials-prompt">Top Score! Enter your initials:</p>
+              <div class="initials-row">
+                <button id="dino-picker" class="dino-picker" type="button" aria-label="Choose dinosaur">
+                  <img id="dino-picker-img" class="dino-picker-img" src="" alt="Dino" />
+                </button>
+                <input type="text" class="initial-char" maxlength="1" inputmode="text" autocomplete="off" />
+                <input type="text" class="initial-char" maxlength="1" inputmode="text" autocomplete="off" />
+                <input type="text" class="initial-char" maxlength="1" inputmode="text" autocomplete="off" />
+              </div>
+            </div>
+            <button id="restart-btn">Main menu</button>
+          </div>
+        </div>
+        <div id="pause-screen" class="hidden screen">
+          <h1>Paused</h1>
+          <p>Press P to resume</p>
+          <button id="resume-btn">Resume</button><button id="home-btn">Main menu</button>
+        </div>
+        <div id="hud" class="hidden">
+          <div class="hearts-container" id="hearts">❤️❤️❤️</div>
+          <div id="powerup-timer" class="powerup-timer-stack hidden"></div>
+        </div>
+        <div id="combo-container" class="hidden">
+          <span id="combo-text" class="combo-text">0</span>
+          <span id="combo-label" class="combo-label">Combo</span>
+        </div>
+        <div id="message-overlay" class="hidden">
+          <h2 id="message-text"></h2>
+        </div>
+        <div id="debug-menu" class="hidden screen">
+          <div class="debug-content">
+            <h1>Debug Menu</h1>
+            <div class="debug-section">
+              <h3>Dinosaurs</h3>
+              <div class="debug-grid" id="debug-dino-list">
+                <!-- Dynamically populated -->
+              </div>
+            </div>
+            <div class="debug-section">
+              <h3>Powerups</h3>
+              <div class="debug-grid">
+                <button class="debug-btn" data-powerup="BONE">Mega Speed</button>
+                <button class="debug-btn" data-powerup="TREX">Super T-Rex</button>
+                <button class="debug-btn" data-powerup="SPINO">Super Spino</button>
+                <button class="debug-btn" data-powerup="ROBOT">Robo Dino</button>
+                <button class="debug-btn" data-powerup="MAGNET">Magnet</button>
+                <button class="debug-btn" data-powerup="HEAL">Full Heal</button>
+                <button class="debug-btn" data-powerup="METEOR">Meteor Shower</button>
+                <button class="debug-btn" data-powerup="BIG_ONE">Asteroid Piñata</button>
+                <button class="debug-btn" data-powerup="CONSTELLATION">Star Dino</button>
+                <button class="debug-btn" data-powerup="QUETZ">Quetz Ride</button>
+                <button class="debug-btn" data-powerup="GRAVITY_FLIP">Gravity Flip</button>
+                <button class="debug-btn" data-powerup="DIRECTION_FLIP">Direction Flip</button>
+                <button class="debug-btn" data-powerup="TOXIC_WASTE">Toxic Waste</button>
+                <button class="debug-btn" data-powerup="BURNING">Burning</button>
+                <button class="debug-btn" data-powerup="LIGHTNING">Lightning</button>
+              </div>
+            </div>
+            <button id="close-debug-btn" class="secondary-btn">Close</button>
+          </div>
+        </div>
+        <div id="leaderboard-screen" class="hidden screen">
+          <div class="leaderboard-content">
+            <h1>Leaderboard</h1>
+            <div id="leaderboard-list" class="leaderboard-list">
+              <!-- Dynamically populated -->
+            </div>
+            <button id="close-leaderboard-btn" class="close-top-btn" aria-label="Close leaderboard">&times;</button>
+          </div>
+        </div>
+        <div id="help-screen" class="hidden screen">
+          <div class="help-content">
+            <h1>How to play</h1>
+            <div class="help-section">
+              <h3>Jump to survive</h3><p class="help-text">Tap, click or press Space to jump. Press P to pause.</p>
+              <p class="help-text">Collect <b>Golden Coins</b> and avoid the glowing <b>DNA Strands</b>! Every gate you
+                pass gives you points.</p>
+            </div>
+            <div class="help-section">
+              <h3>Combo System ⚡</h3>
+              <p class="help-text">Maintain a series of points to increase your <b>Multiplier</b>! Hitting DNA (even as
+                a Super Dino) resets your combo.</p>
+              <ul class="help-list">
+                <li><span class="nice">Nice!</span> (5x): 1.5x score</li>
+                <li><span class="great">Great!</span> (10x): 2x score</li>
+                <li><span class="amazing">Amazing!</span> (20x): 3x score</li>
+                <li><span class="pre-historic">Pre-historic!</span> (50x): 5x score</li>
+              </ul>
+            </div>
+            <div class="help-section">
+              <h3>Evolution 🧬</h3>
+              <p class="help-text">Every <b>100 points</b>, your dino evolves! Evolution restores all your hearts and
+                increases the game speed.</p>
+            </div>
+            <button id="reset-high-score-btn">Reset high score</button>
+            <button id="close-help-btn-top" class="close-top-btn" aria-label="Close help">&times;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer id="game-footer">
+      <div id="audio-controls">
+        <button id="music-toggle" class="audio-toggle" aria-label="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v11a4 3.5 0 1 0 2 3V9l9-2v7a4 3.5 0 1 0 2 3V2z"/></svg></button>
+        <button id="sfx-toggle" class="audio-toggle" aria-label="Sound effects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h5l6-6v18l-6-6H2z"/><path fill="none" stroke="currentColor" stroke-width="2" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+      </div>
+      <div class="footer-btn-row">
+        <button id="pause-btn" class="footer-pause-btn" type="button" aria-label="Pause Game">Ⅱ Pause</button>
+        <button id="leaderboard-btn" class="footer-pause-btn" type="button" aria-label="Leaderboard">Leaderboard</button>
+      </div>
+      <button id="jump-btn" class="jump-btn" type="button" aria-label="Jump">Jump</button>
+    </footer>
+  </div> <!-- Closes game-wrapper -->
+  <script type="module" src="/src/classic/main.ts"></script>
+</body>
+
+</html>
