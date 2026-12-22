@@ -91,7 +91,7 @@ function hide({
 		const wob = (n1 - 0.5) * 1.8 + c.dorsal * 0.45;
 		if (pattern === "stripe") {
 			const band = Math.sin(c.u * density * 2.6 + wob * 2.2);
-			m = smooth(0.15, 0.62, band) * smooth(-0.25, 0.35, up) * body;
+			m = smooth(-0.05, 0.48, band) * smooth(-0.34, 0.12, up) * body;
 			const leg = Math.sin(y * density * 1.15 + wob * 2.4);
 			m += smooth(0.25, 0.7, leg) * limb * 0.75 * smooth(0.05, 0.35, y);
 			m +=
@@ -106,8 +106,12 @@ function hide({
 			const blot = fbm(x * 7 + 4, y * 7, z * 7);
 			m = smooth(0.42, 0.62, blot + up * 0.34) * smooth(-0.05, 0.55, up);
 		}
-		col = mix3(col, M, clamp(m) * 0.86);
+		col = mix3(col, M, clamp(m) * 0.98);
 		col = mix3(col, U, lower * (1 - limb * 0.82));
+		// Broken lateral stripe and dark stockings follow the rig in the rest pose.
+		const line = Math.abs(up + 0.12 + (n1 - 0.5) * 0.42);
+		col = mix3(col, U, body * smooth(0.14, 0.025, line) * smooth(0.34, 0.6, n2) * 0.85);
+		col = mix3(col, M, limb * smooth(0.52, 0.14, y) * 0.92);
 		// Belly folds
 		const fold = Math.sin(c.u * 150) * 0.5 + 0.5;
 		const k = 1 - lower * body * fold * 0.16;
@@ -119,7 +123,7 @@ function hide({
 // ---------------------------------------------------------------- theropods
 
 function theropod(s) {
-	const clay = new Clay(s.voxel ?? 0.026);
+	const clay = new Clay(s.voxel ?? 0.021);
 	const bones = [];
 	const horn = [];
 	const eyes = [];
@@ -177,8 +181,8 @@ function theropod(s) {
 		clay.ball(T(L, 0.0, 0), H.bulge * S, "head", { ...hd, sz: 0.95 });
 	for (const [, z] of SIDES) {
 		clay.cone(
-			T(0.17, 0.17, z * 0.12),
-			T(0.44, 0.13, z * 0.105),
+			T(0.14, 0.183, z * 0.155),
+			T(0.435, 0.122, z * 0.164),
 			0.05 * S,
 			0.04 * S,
 			"head",
@@ -192,15 +196,26 @@ function theropod(s) {
 			"head",
 			hd,
 		);
-		clay.ball(T(0.06, -0.06, z * 0.12), 0.13 * S, "head", hd);
+		// Sweep the cheekbone under the socket, tapering into the muzzle.
+		clay.cone(T(0.04, -0.04, z * 0.14), T(0.34, -0.042, z * 0.157),
+			0.129 * S, 0.052 * S, "head", hd);
+		if (s.quills) {
+			for (let i = 0; i < 7; i++) {
+				const x = 0.23 - i * 0.055;
+				const y = 0.22 - i * 0.012;
+				horn.push(spike(T(x, y, z * 0.075), T(x - 0.32, y + 0.18 - i * 0.018, z * 0.13),
+					0.061 * S, "head", hex("#40202a"),
+					{ bend: [-0.04, -0.075, 0], flat: 0.42, tipColor: hex("#ff9935") }));
+			}
+		}
 		clay.cut(T(L + 0.04, snoutH * 0.45, z * 0.085), 0.03 * S, { k: 0.02 });
 		clay.cut(T(0.31, 0.075, z * 0.235), 0.06 * S, { k: 0.05 });
 		if (H.horns)
 			clay.cone(
 				T(0.3, 0.17, z * 0.12),
-				T(0.27, 0.31, z * 0.13),
-				0.055 * S,
-				0.02 * S,
+				T(0.195, 0.413, z * 0.18),
+				0.092 * S,
+				0.012 * S,
 				"head",
 				{ ...hd, tag: "crest" },
 			);
@@ -247,6 +262,12 @@ function theropod(s) {
 			k: 0.05,
 		});
 		const tl = G.toe;
+		if (s.quills) {
+			const knuckle = [foot[0] + 0.105, 0.155, foot[2] - z * 0.06];
+			clay.cone(foot, knuckle, 0.043, 0.036, `toes${side}`, o);
+			horn.push(spike(knuckle, [knuckle[0] + 0.2, 0.235, knuckle[2]], 0.039,
+				`toes${side}`, CLAW, {bend: [-0.08,-0.16,0]}));
+		}
 		for (const a of [-0.42, 0, 0.42]) {
 			const len = tl * (a === 0 ? 1.12 : 0.95);
 			const mid = [
@@ -310,13 +331,13 @@ function theropod(s) {
 		clay.displace = (x, y, z) => {
 			const n = noise(x * 9, y * 9, z * 9);
 			return (
-				Math.sin((x * 1.1 + y * 0.9) * 46 + n * 5) * 0.004 * s.folds +
-				(n - 0.5) * 0.02 * s.folds
+				Math.sin((x * 1.1 + y * 0.9) * 46 + n * 5) * 0.0015 * s.folds +
+				(n - 0.5) * 0.009 * s.folds
 			);
 		};
 
 	// Lower jaw
-	const jaw = new Clay((s.voxel ?? 0.026) * 0.72);
+	const jaw = new Clay((s.voxel ?? 0.021) * 0.72);
 	const open = -(H.open ?? 0.12);
 	const jc = Math.cos(open);
 	const js = Math.sin(open);
@@ -345,8 +366,32 @@ function theropod(s) {
 	const sa = Math.sin((H.pitch ?? 0) + jt);
 	jaw.plane(J(0.4, -0.15, 0), [-sa, ca, 0], { k: 0.015 * S });
 
+	// Stretch the folds at the corners of the mouth as the jaw opens.
+	for (const [, side] of SIDES) {
+		sheets.push(sheet(8, 6, (u, v) => {
+			const x = lerp(0.11, 0.355, u) - 0.048 * Math.sin(v * Math.PI);
+			const z = side * lerp(0.12, 0.072, u);
+			const top = T(x, -0.075, z);
+			const bottom = J(x, -0.18, z);
+			return {
+				p: top.map((value, i) => lerp(value, bottom[i], v)),
+				bones: {head: 1 - v, jaw: v},
+				c: mix3(hex("#391022"), TONGUE, u ** 3),
+			};
+		}, 0.004));
+	}
+	sheets.push(sheet(16, 6, (u, v) => {
+		const arch = Math.sin(Math.PI * u);
+		const z = (2 * v - 1) * jr * 0.59;
+		return {
+			p: J(lerp(0.15, jl, u), -0.163 + arch * (0.052 - Math.abs(z) * 0.48), z),
+			bones: {jaw: 1},
+			c: mix3(GUM, TONGUE, arch),
+		};
+	}, 0.006));
+
 	// Teeth, set by probing the finished surfaces
-	const N = H.teeth ?? 9;
+	const N = H.teeth ?? 8;
 	const width = (x) =>
 		lerp(0.2, snoutH, clamp((x - 0.28) / (L - 0.28))) / (H.narrow ?? 1.2);
 	const down = [-sin, cos, 0];
@@ -355,14 +400,14 @@ function theropod(s) {
 			const x = lerp(0.36, L + snoutH * 0.55, (i + 0.4) / N);
 			const over = clamp((x - L) / (snoutH * 0.7));
 			const zz = z * width(x) * 0.8 * Math.sqrt(1 - over * over);
-			const big = (H.tooth ?? 0.055) * (0.75 + 0.55 * hash(i * 3.7)) * S;
+			const big = (H.tooth ?? 0.055) * (0.78 + 0.38 * hash(i * 3.7)) * S;
 			const up = clay.surface(T(x, mouthY - 0.12, zz), down, 0.5);
 			if (up)
 				horn.push(
 					spike(
 						[up[0] + down[0] * 0.02 * S, up[1] + down[1] * 0.02 * S, up[2]],
-						[up[0] - down[0] * big * 1.6, up[1] - down[1] * big * 1.6, up[2] * 0.98],
-						big * 0.36,
+						[up[0] - down[0] * big * 1.32, up[1] - down[1] * big * 1.32, up[2] * 0.98],
+						big * 0.44,
 						"head",
 						robot ? hex("#c9d2dc") : IVORY,
 						{ bend: [-big * 0.3, 0, 0], sides: 6, rings: 3 },
@@ -381,7 +426,7 @@ function theropod(s) {
 				horn.push(
 					spike(
 						[hit[0] - upv[0] * 0.015 * S, hit[1] - upv[1] * 0.015 * S, hit[2]],
-						[hit[0] + upv[0] * big * 1.2, hit[1] + upv[1] * big * 1.2, hit[2]],
+						[hit[0] + upv[0] * big * 0.91, hit[1] + upv[1] * big * 0.91, hit[2]],
 						big * 0.32,
 						"jaw",
 						robot ? hex("#c9d2dc") : IVORY,
@@ -455,7 +500,7 @@ function theropod(s) {
 					);
 					const profile = Math.sin(Math.PI * a ** 0.92) ** 0.62;
 					const ribs = Math.abs(Math.sin(a * Math.PI * 11));
-					const h = height * profile * (1 - 0.07 * ribs * b);
+					const h = height * profile * (1 - 0.105 * ribs * b);
 					const k = t * (names.length - 1);
 					const n = Math.min(names.length - 2, Math.floor(k));
 					const w = k - n;
@@ -466,8 +511,11 @@ function theropod(s) {
 					const spineLine = 1 - smooth(0.05, 0.4, ribs);
 					const y0 = base[1] + base[3] * 0.72;
 					const z = Math.sin(a * Math.PI * 22) * 0.006;
-					let c = mix3(C, R, spineLine * 0.8);
-					c = mix3(c, hex("#2b120c"), smooth(0.72, 1, b) * 0.55);
+					const edge = glow ? hex("#58ffe3") : hex("#ffba36");
+					const band = smooth(0.16, 0.04, Math.abs(b - 0.68 + ribs * 0.12));
+					let c = mix3(C, edge, band * 0.92 + smooth(0.87, 1, b));
+					c = mix3(c, R, spineLine * 0.9);
+					c = mix3(c, hex("#2b120c"), smooth(0.72, 0.88, b) * (1 - smooth(0.88, 1, b)) * 0.9);
 					c = mix3(c, R, smooth(0.35, 0, b) * 0.35);
 					const n1 = noise(a * 34, b * 9, 2);
 					const crack = glow
@@ -500,13 +548,20 @@ function theropod(s) {
 				(c) => {
 					const base = headColor(c);
 					if (robot) return base;
+					const x = lip(...c.p);
+					const y = ((c.p[1] - hp[1]) * cos - (c.p[0] - hp[0]) * sin) / S;
+					const mask = smooth(0.12, 0.045, Math.abs(y - 0.078 + 0.19 * (x - 0.31))) *
+						smooth(0.59, 0.36, x) * c.tag("head");
+					const face = mix3(base, hex("#180f19"), mask * 0.96);
+					const brow = smooth(0.14, 0.19, y + (x - 0.31) * 0.2) * smooth(0.51, 0.34, x) * smooth(0.01, 0.24, x) * c.tag("head");
+					const tint = mix3(face, hex(s.brow ?? "#edab43"), clamp(brow * 0.68 + c.tag("crest")));
 					const inside =
 						c.tag("head") *
 						smooth(0.75, 0.93, palate(c)) *
 						smooth(0.16, 0.22, lip(...c.p));
-					return [...mix3(base, GUM, inside), base[3]];
+					return [...mix3(tint, GUM, inside), base[3]];
 				},
-				{ triangles: s.triangles ?? 11000 },
+				{ triangles: s.triangles ?? 14500 },
 			),
 			jaw.mesh(
 				(c) => {
@@ -557,12 +612,12 @@ const TREX = {
 		length: 0.72,
 		pitch: -0.04,
 		open: 0.2,
-		snoutH: 0.15,
+		snoutH: 0.187,
 		narrow: 1.12,
-		bulge: 0.13,
+		bulge: 0.16,
 		tooth: 0.06,
 		jawR: 0.095,
-		eye: 0.06,
+		eye: 0.074,
 	},
 	leg: {
 		width: 0.27,
@@ -596,30 +651,31 @@ export const trex = () =>
 	theropod(
 		with_(TREX, {
 			color: living({
-				back: "#35692a",
-				flank: "#4f8436",
+				back: "#14534a",
+				flank: "#72aa42",
 				belly: "#d9c08e",
-				mark: "#1f4a1b",
-				density: 24,
+				mark: "#082b2b",
+				density: 33,
 			}),
-			scutes: { count: 22, size: 0.05, color: "#2f5a22" },
+			scutes: { count: 31, size: 0.088, color: "#103831", tip: "#b9d95b" },
 		}),
 	);
 
 export const superTrex = () =>
 	theropod(
 		with_(TREX, {
-			folds: 2,
+			folds: 1,
+			brow: "#53eafa",
 			triangles: 14000,
 			head: { size: 1.2, open: 0.62, tooth: 0.082, pitch: 0.1, jawR: 0.1 },
 			color: living({
-				back: "#2c4a1c",
-				flank: "#56702c",
+				back: "#12223e",
+				flank: "#257787",
 				belly: "#cdb27c",
-				mark: "#13240f",
+				mark: "#091325",
 				density: 30,
 			}),
-			scutes: { count: 30, size: 0.1, color: "#26391a", tip: "#8a8a5a" },
+			scutes: { count: 24, size: 0.195, color: "#113951", tip: "#83ffff" },
 			claw: "#d8c9a0",
 		}),
 	);
@@ -678,11 +734,12 @@ const RAPTOR = {
 export const raptor = () =>
 	theropod(
 		with_(RAPTOR, {
+			quills: true,
 			color: living({
-				back: "#a8521a",
-				flank: "#c8722c",
+				back: "#953720",
+				flank: "#df7720",
 				belly: "#f0dcae",
-				mark: "#4a2210",
+				mark: "#331932",
 				density: 30,
 			}),
 		}),
@@ -722,13 +779,13 @@ export const allo = () =>
 				fingers: [-0.45, 0, 0.45],
 			},
 			color: living({
-				back: "#8f3a26",
-				flank: "#8c8250",
+				back: "#ae201d",
+				flank: "#d57738",
 				belly: "#cbb98a",
-				mark: "#a02c22",
+				mark: "#471634",
 				pattern: "mottle",
 			}),
-			scutes: { count: 20, size: 0.05, color: "#9a3022" },
+			scutes: { count: 25, size: 0.119, color: "#80192b", tip: "#ff9339" },
 		}),
 	);
 
@@ -785,10 +842,10 @@ const SPINO = {
 	},
 };
 const SPINO_HIDE = {
-	back: "#a34e1c",
-	flank: "#c67a34",
+	back: "#14434b",
+	flank: "#439489",
 	belly: "#ead7a8",
-	mark: "#4b2010",
+	mark: "#092836",
 	density: 28,
 };
 export const spino = () =>
@@ -809,13 +866,13 @@ export const superSpino = () =>
 		with_(SPINO, {
 			triangles: 13000,
 			head: { size: 1.02, open: 0.5, tooth: 0.066 },
-			color: living({ ...SPINO_HIDE, back: "#7a3a1a", mark: "#2a120c" }),
+			color: living({ ...SPINO_HIDE, back: "#251942", flank: "#55519e", mark: "#130d2a" }),
 			sail: {
 				from: 0.3,
 				to: 0.82,
 				height: 1.05,
-				color: "#3a1c18",
-				rib: "#1d3b3a",
+				color: "#32798d",
+				rib: "#15122d",
 				glow: true,
 			},
 			scutes: { count: 16, size: 0.06, color: "#2b3a38", tip: "#8ff5e6" },
@@ -827,9 +884,9 @@ export const superSpino = () =>
 
 /** Plated steel with panel lines, rivets and hot vents. */
 function steel(s) {
-	const base = hex("#6f7d8c");
-	const dark = hex("#1b2129");
-	const light = hex("#a9b6c4");
+	const base = hex("#293f5d");
+	const dark = hex("#080e1c");
+	const light = hex("#d4e8f3");
 	return (c) => {
 		const [x, y, z] = c.p;
 		const panel = noise(
@@ -837,7 +894,10 @@ function steel(s) {
 			Math.floor(c.dorsal * 2.2 + 4),
 			z > 0 ? 1 : 0,
 		);
-		let col = mix3(base, light, panel * 0.55);
+		const shell = c.tag("body") * smooth(0.06, 0.24, c.dorsal);
+		let col = mix3(base, light, 0.08 * panel + shell * 0.72);
+		const trim = smooth(0.13, 0.045, Math.abs(c.dorsal - 0.16)) * c.tag("body");
+		col = mix3(col, hex("#ff6616"), Math.max(trim, c.tag("plate")));
 		const joint = c.tag("joint");
 		const core = c.tag("core");
 		col = mix3(col, dark, core * 0.85);
@@ -968,8 +1028,8 @@ function backVents(clay, pts, spine, range, count) {
 		const q = pts[Math.round(t * (pts.length - 1))];
 		const bone = spine[Math.round(t * (spine.length - 1))][0];
 		const y = q[1] + q[3];
-		clay.box([q[0], y, 0], [0.075, 0.05, 0.1], bone, { round: 0.02 });
-		clay.box([q[0], y + 0.045, 0], [0.045, 0.02, 0.07], bone, {
+		clay.box([q[0], y + 0.025, 0], [0.075, 0.075, 0.1], bone, { round: 0.02, tag: "plate" });
+		clay.box([q[0], y + 0.095, 0], [0.045, 0.02, 0.07], bone, {
 			round: 0.008,
 			tag: "vent",
 		});
@@ -1260,7 +1320,8 @@ export const roboTriceratops = () =>
 
 /** Living long-neck that wanders the distant valley. */
 export const brachio = () => {
-	const clay = new Clay(0.05);
+	const clay = new Clay(0.026);
+	const eyes = [];
 	const bones = spineBones(BRACHIO_SPINE);
 	spineChain(clay, BRACHIO_SPINE, 26, { k: 0.08, sz: 1.15, tag: "body" });
 	const hp = [1.14, 2.66, 0];
@@ -1271,6 +1332,12 @@ export const brachio = () => {
 	clay.cone([1.12, 2.64, 0], [1.42, 2.6, 0], 0.13, 0.085, "head", {
 		tag: "head",
 	});
+	clay.ball([1.23, 2.702, 0], 0.117, "head", { tag: "head" });
+	clay.cone([1.24, 2.57, 0], [1.41, 2.545, 0], 0.087, 0.072, "jaw", { tag: "head" });
+	for (const [, z] of SIDES) {
+		clay.cut([1.415, 2.647, z * 0.067], 0.026, { k: 0.009 });
+		eyes.push(eyeball([1.219, 2.666, z * 0.103], 0.046, [0.35, 0, z], "head"));
+	}
 	for (const L of quadLegs(-0.28, 0.52, 0.92, 0.27, 0.19))
 		for (const [side, z] of SIDES) {
 			const P = L.joints.map(([x, y, w]) => [x, y, w * z]);
@@ -1285,19 +1352,26 @@ export const brachio = () => {
 				clay.cone(P[i], P[i + 1], L.radii[i], L.radii[i + 1], L.names[i] + side, {
 					tag: "limb",
 				});
+			for (const a of [-0.65, 0, 0.65])
+				clay.ball([P[2][0] + 0.13 * Math.cos(a), 0.056, P[2][2] + Math.sin(a) * 0.135],
+					0.056, L.names[2] + side, {tag: "nail", k: 0.012});
 			clay.ball([P[2][0] + 0.03, 0.1, P[2][2]], 0.13, L.names[2] + side, {
 				tag: "limb",
 			});
 		}
 	const color = hide({
-		back: "#51645a",
-		flank: "#7d8a72",
+		back: "#224651",
+		flank: "#53a49a",
 		belly: "#c9bd98",
-		mark: "#39483f",
+		mark: "#103342",
 		pattern: "mottle",
 		headPos: hp,
 	});
-	return { bones, skin: [clay.mesh(color, { triangles: 3500 })], horn: [], eyes: [] };
+	return { bones, skin: [clay.mesh((c) => {
+		const mouth = smooth(0.022, 0.005, Math.abs(c.p[1] - 2.563)) * smooth(1.26, 1.37, c.p[0]);
+		const base = mix3(color(c), CLAW, mouth);
+		return [...mix3(base, IVORY, c.tag("nail")), 0];
+	}, { triangles: 11500, sharp: 0.014 })], horn: [], eyes };
 };
 
 // ---------------------------------------------------------------- mosasaur
@@ -1401,6 +1475,10 @@ export const mosa = () => {
 			});
 		}
 	}
+	// Swept ridge blends into the back and follows the torso.
+	clay.cone([-0.12, 1.34, 0], [-0.43, 1.66, 0], 0.19, 0.015, "hips", {
+		tag: "fin", sz: 3, k: 0.075,
+	});
 	// Tail fluke
 	clay.cone([-2.15, 1.05, 0], [-2.72, 1.68, 0], 0.13, 0.03, "tail5", {
 		tag: "limb",
@@ -1413,10 +1491,10 @@ export const mosa = () => {
 		k: 0.08,
 	});
 	const color = hide({
-		back: "#1f4f86",
-		flank: "#3b7fb8",
+		back: "#10234a",
+		flank: "#16859a",
 		belly: "#e6e2c8",
-		mark: "#123058",
+		mark: "#081239",
 		pattern: "spot",
 		bellyLine: -0.3,
 		headPos: [1.42, 1.13, 0],
@@ -1426,17 +1504,18 @@ export const mosa = () => {
 		skin: [
 			clay.mesh(
 				(c) => {
-					const base = color(c);
+					const base = mix3(color(c), hex("#10234a"), c.tag("fin"));
+					const mask = smooth(0.115, 0.035, Math.abs(c.p[1] - 1.21)) * c.tag("head");
 					const pal =
 						c.tag("head") * smooth(0.8, 0.95, -c.n[1]) * smooth(1.56, 1.64, c.p[0]);
-					return [...mix3(base, GUM, pal), 0];
+					return [...mix3(mix3(base, hex("#08132b"), mask), GUM, pal), 0];
 				},
 				{ triangles: 10000 },
 			),
 			jaw.mesh(
 				(c) => {
 					const m = smooth(0.75, 0.93, c.n[1] * j[0] - c.n[0] * j[1]);
-					const base = mix3(hex("#e6e2c8"), hex("#3b7fb8"), smooth(0.95, 1.02, c.p[1]) * 0.5);
+					const base = mix3(hex("#e6e2c8"), hex("#16859a"), smooth(0.95, 1.02, c.p[1]) * 0.5);
 					return [...mix3(base, mix3(GUM, TONGUE, 0.5), m), 0];
 				},
 				{ triangles: 2000 },
@@ -1590,7 +1669,11 @@ function flyer(s) {
 					const vein = smooth(0.5, 0.95, Math.abs(Math.sin(t * 26 + v * 3)));
 					let c = mix3(cols.wing, cols.wingEdge, smooth(0.55, 1, v) * 0.8);
 					c = mix3(c, cols.wingRoot, smooth(0.35, 0, v) * 0.8);
-					c = mix3(c, cols.wingRoot, vein * 0.22);
+					const border = v + 0.09 * Math.cos(28 * t + 2 * v);
+					c = mix3(c, cols.wingRoot, vein * 0.36);
+					c = mix3(c, cols.belly, smooth(0.095, 0.02, Math.abs(border - 0.68)));
+					c = mix3(c, cols.wingEdge, smooth(0.76, 0.83, border));
+					c = mix3(c, cols.wingRoot, smooth(0.88, 0.98, v));
 					return { p, bones, c: [...c, 0] };
 				},
 				0.008,
@@ -1631,7 +1714,10 @@ function flyer(s) {
 					col = mix3(col, cols.neck, c.tag("head") * smooth(-0.6, 0.2, c.n[1]));
 					col = mix3(col, cols.limb, Math.max(c.tag("limb"), c.tag("spar")));
 					col = mix3(col, cols.beak, c.tag("beak"));
-					col = mix3(col, cols.crest, c.tag("crest"));
+					const bars = Math.sin((c.p[1] - hy) * 42 + c.p[0] * 5);
+					col = mix3(col, mix3(cols.crest, cols.belly, smooth(0.35, 0.88, bars)), c.tag("crest"));
+					col = mix3(col, cols.wingRoot, c.tag("beak") * smooth(0.69, 0.88, (c.p[0] - hx) / s.beak));
+					col = mix3(col, CLAW, c.tag("head") * smooth(0.08, 0.03, Math.abs(c.p[1] - hy - 0.035)));
 					col = mix3(
 						col,
 						cols.limb,
@@ -1668,8 +1754,8 @@ export const ptero = () =>
 			beak: "#e8872e",
 			crest: "#d8361c",
 			wing: "#d99a48",
-			wingEdge: "#a04a18",
-			wingRoot: "#6a2a10",
+			wingEdge: "#61223c",
+			wingRoot: "#32182b",
 		},
 	});
 export const quetz = () =>
@@ -1691,7 +1777,7 @@ export const quetz = () =>
 			beak: "#f4c98a",
 			crest: "#f07a1a",
 			wing: "#ef6a18",
-			wingEdge: "#2a6fc8",
+			wingEdge: "#174b81",
 			wingRoot: "#7a3a1a",
 		},
 	});

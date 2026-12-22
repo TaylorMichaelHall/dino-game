@@ -1,12 +1,11 @@
 <!doctype html>
 <meta charset="utf-8" />
 <title>Creature preview</title>
-<style>body{margin:0;background:#7a8f86}</style>
+<style>body{margin:0;background:radial-gradient(ellipse at 55% 45%, #475564,#192432)}</style>
 <!-- Contact sheet for sculpting: ?m=trex,raptor&az=0.5&el=0.2 -->
 <script type="module">
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { Creature, loadModels } from "../../src/game/render/Creature.ts";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 const q = new URLSearchParams(location.search);
 const names = q.get("m").split(",");
@@ -16,16 +15,16 @@ const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawin
 r.setSize(innerWidth, innerHeight); r.autoClear = false; r.toneMapping = THREE.ACESFilmicToneMapping;
 document.body.append(r.domElement);
 const env = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+await loadModels(() => {});
 const w = innerWidth / cols, h = innerHeight / rows;
 const az = +(q.get("az") ?? 0.35), el = +(q.get("el") ?? 0.15), zoom = +(q.get("zoom") ?? 1), fx = +(q.get("fx") ?? 0), fy = +(q.get("fy") ?? 0);
 r.setScissorTest(true);
 for (const [i, n] of names.entries()) {
-  const g = await loader.loadAsync(`/models/${n}.glb`);
-  const s = new THREE.Scene(); s.environment = env; s.environmentIntensity = .5; s.add(g.scene);
+  const model = new Creature(n, 4).root;
+  const s = new THREE.Scene(); s.environment = env; s.environmentIntensity = .5; s.add(model);
   const sun = new THREE.DirectionalLight("#fff0d8", 3.2); sun.position.set(2, 4, 3); s.add(sun);
-  g.scene.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false; const m = o.material; m.metalness = m.name === "metal" ? .85 : 0; m.roughness = m.name === "metal" ? .38 : .65; if (m.name === "eyes") { m.color.set("#fc3"); m.roughness = .1; } m.vertexColors = true; });
-  const box = new THREE.Box3().setFromObject(g.scene, true), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+  model.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(model, true), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
   const cam = new THREE.PerspectiveCamera(25, w / h, .1, 100);
   const d = Math.max(size.x / (w / h), size.y) / 2 / Math.tan(.218) * 1.25 / zoom;
   c.x += fx; c.y += fy;

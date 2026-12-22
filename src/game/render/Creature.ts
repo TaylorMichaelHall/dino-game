@@ -248,9 +248,9 @@ export class Creature {
 								vec3 r1 = cross(dy, normal), r2 = cross(normal, dx);
 								float det = dot(dx, r1);
 								vec3 grad = sign(det) * (dFdx(s) * r1 + dFdy(s) * r2);
-								vec3 bumped = abs(det) * normal - grad * .006 * fine;
+								vec3 bumped = abs(det) * normal - grad * .0012 * fine;
 								if (dot(bumped, bumped) > 1e-18) normal = normalize(bumped);
-								diffuseColor.rgb *= mix(1., .78 + .28 * s, fine);
+								diffuseColor.rgb *= mix(1., .87 + .16 * s, fine);
 							}
 						}`
 						: "#include <normal_fragment_maps>",
