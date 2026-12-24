@@ -35,7 +35,7 @@ TypeScript, Three.js and the Web Audio API. Built with Vite, linted with Biome.
 
 - `src/game/sim` holds the rules: a fixed 60 Hz simulation that knows nothing about drawing or sound. All the balance numbers are in `rules.ts`.
 - `src/game/render` draws it. Scenery scrolls in shaders, and the animals are posed in code.
-- `src/game/audio` synthesizes the music and effects live, so there are no audio files.
+- `src/game/audio` synthesizes the music live. The 3D game plays the effects in `src/audio/effects` through Web Audio. Classic synthesizes its original effects live.
 - `src/game/ui` is the HTML interface.
 - `src/classic` and `classic.html` are the original canvas game, unchanged apart from a link to the new one. Each has its own best score and leaderboard.
 - `tools/models` sculpts the dinosaurs. `npm run models` rebuilds everything in `public/models`.
